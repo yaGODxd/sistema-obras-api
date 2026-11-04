@@ -76,6 +76,8 @@ class SecurityConfig {
     // Comportamento até a Parte 4: só as rotas de assinatura exigem token.
     private fun regrasAntigas(auth: Regras) {
         auth.requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
+        // Rota nova (correção de medidor): só gestor mesmo com a matriz desligada (antes do "/diarios/**" aberto).
+        auth.requestMatchers(HttpMethod.PUT, "/diarios/*/medidores").hasRole("GESTOR")
         auth.requestMatchers("/usuarios/me/**").authenticated()
         auth.requestMatchers(HttpMethod.GET, "/diarios/meus").authenticated()
         auth.requestMatchers(HttpMethod.PUT, "/diarios/*").authenticated()
@@ -98,6 +100,9 @@ class SecurityConfig {
 
         // Público
         auth.requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+
+        // Correção de medidor: só gestor. Declarada ANTES de PUT "/diarios/*" (motorista).
+        auth.requestMatchers(HttpMethod.PUT, "/diarios/*/medidores").hasRole(gestor)
 
         // ---- Só motorista ----
         auth.requestMatchers(HttpMethod.POST, "/turnos/abrir", "/turnos/fechar").hasRole(motorista)

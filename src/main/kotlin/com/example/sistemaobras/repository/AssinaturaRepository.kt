@@ -9,12 +9,13 @@ import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-// Colunas na ordem usada pelo AssinaturaService (índices 0 a 16)
+// Colunas na ordem usada pelo AssinaturaService (índices 0 a 16; correção de medidor em 17 a 23).
+// 6 e 7 são os medidores ORIGINAIS (o que o motorista assinou): o hash usa estes, nunca os corrigidos.
 internal const val COLUNAS_DIARIO = """
     SELECT d.id, v.descricao, v.placa, u.login, u.nome_completo, d.veiculo_id,
            d.medidor_inicial, d.medidor_final, d.medidor_percorrido,
            d.destino, d.motivo_uso_id, d.observacao_fechamento, CAST(d.status AS text),
-           d.aberto_em, d.fechado_em, d.assinado_em, d.assinatura_hash
+           d.aberto_em, d.fechado_em, d.assinado_em, d.assinatura_hash,""" + COLUNAS_CORRECAO + """
     FROM diarios_bordo d
     INNER JOIN usuarios u ON u.id = d.usuario_id
     INNER JOIN veiculos v ON v.id = d.veiculo_id

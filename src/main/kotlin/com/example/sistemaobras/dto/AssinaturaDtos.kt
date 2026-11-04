@@ -41,7 +41,14 @@ data class DiarioDetalheResponse(
     // Parte 4: preenchidos no GET /diarios/{id}; nas rotas de assinatura só veiculoId.
     val veiculoId: UUID? = null,
     val tipoMedidor: String? = null,
-    val motivoUso: String? = null
+    val motivoUso: String? = null,
+    // Correção de medidor pelo gestor (mesma regra do DiarioResponse: os medidores acima são os efetivos).
+    val corrigido: Boolean = false,
+    val medidorInicialOriginal: Double? = null,
+    val medidorFinalOriginal: Double? = null,
+    val corrigidoPor: String? = null,
+    val corrigidoEm: LocalDateTime? = null,
+    val motivoCorrecao: String? = null
 )
 
 data class VerificacaoDiarioResponse(

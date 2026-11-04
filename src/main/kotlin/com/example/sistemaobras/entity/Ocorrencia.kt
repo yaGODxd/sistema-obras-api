@@ -28,10 +28,11 @@ data class Ocorrencia(
     @Column(name = "descricao", nullable = false)
     val descricao: String = "",
 
-    @Column(name = "latitude")
+    // numeric(10,7): ~1 cm. Sem precision/scale o Hibernate criaria numeric(38,2) (~1,1 km).
+    @Column(name = "latitude", precision = 10, scale = 7)
     val latitude: BigDecimal? = null,
 
-    @Column(name = "longitude")
+    @Column(name = "longitude", precision = 10, scale = 7)
     val longitude: BigDecimal? = null,
 
     @Column(name = "registrado_em", nullable = false)

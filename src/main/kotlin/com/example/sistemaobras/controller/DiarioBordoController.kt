@@ -4,21 +4,25 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import com.example.sistemaobras.dto.AbrirDiarioRequest
+import com.example.sistemaobras.dto.CorrecaoMedidoresResponse
+import com.example.sistemaobras.dto.CorrigirMedidoresRequest
 import com.example.sistemaobras.dto.DiarioDetalheResponse
 import com.example.sistemaobras.dto.DiarioResponse
 import com.example.sistemaobras.dto.DiarioResumoMensalResponse
 import com.example.sistemaobras.dto.FecharDiarioRequest
 import com.example.sistemaobras.exception.StatusErroFixo
+import com.example.sistemaobras.service.CorrecaoMedidorService
 import com.example.sistemaobras.service.DiarioBordoService
 import com.example.sistemaobras.security.ControleAcesso
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
-@Tag(name = "Diários de bordo", description = "Abrir, fechar (por login ou por id), listas e detalhe.")
+@Tag(name = "Diários de bordo", description = "Abrir, fechar (por login ou por id), listas, detalhe e correção de medidor pelo gestor.")
 @RestController
 @RequestMapping("/diarios")
 class DiarioBordoController(
-    private val diarioService: DiarioBordoService
+    private val diarioService: DiarioBordoService,
+    private val correcaoMedidorService: CorrecaoMedidorService
 ) {
 
     @Operation(
@@ -85,6 +89,24 @@ class DiarioBordoController(
         // Motorista só vê o próprio diário.
         diario.motoristaLogin?.let { ControleAcesso.conferirProprioLogin(it) }
         return ResponseEntity.ok(diario)
+    }
+
+    // Rota nova: 400 dado inválido/diário aberto/final menor que inicial, 404 não existe. Só gestor.
+    @Operation(
+        summary = "Corrigir medidor inicial e/ou final (gestor)",
+        description = "Para diário fechado ou assinado. Os valores digitados pelo motorista NÃO mudam (a assinatura " +
+            "continua íntegra); a correção vira o valor efetivo em todas as respostas (medidorInicial, medidorFinal, " +
+            "medidorPercorrido) e os originais aparecem em medidorInicialOriginal/medidorFinalOriginal. " +
+            "propagar=true (padrão) ajusta também o diário vizinho do mesmo veículo quando ele estava encadeado " +
+            "(seguinte começava no final antigo / anterior terminava no inicial antigo); o que não foi ajustado vem em avisos. " +
+            "Erros: 400 (diário aberto, final menor que inicial, sem medidor, motivo de 5 a 300 caracteres, id inválido), 404."
+    )
+    @PutMapping("/{id}/medidores")
+    fun corrigirMedidores(
+        @PathVariable id: String,
+        @Valid @RequestBody request: CorrigirMedidoresRequest
+    ): ResponseEntity<CorrecaoMedidoresResponse> {
+        return ResponseEntity.ok(correcaoMedidorService.corrigir(id, request))
     }
 
     @GetMapping("/resumo-mensal")

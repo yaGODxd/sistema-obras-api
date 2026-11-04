@@ -17,5 +17,13 @@ data class DiarioResponse(
     val fechadoEm: LocalDateTime?,
     val veiculoId: UUID? = null,
     // Tipo de medidor do veículo (vem de tipo_veiculo.medidor).
-    val tipoMedidor: String? = null
+    val tipoMedidor: String? = null,
+    // Correção de medidor pelo gestor. medidorInicial/medidorFinal/medidorPercorrido acima já são
+    // os EFETIVOS (corrigido, se houver; senão o digitado). Os originais só vêm quando aquele campo foi corrigido.
+    val corrigido: Boolean = false,
+    val medidorInicialOriginal: Double? = null,
+    val medidorFinalOriginal: Double? = null,
+    val corrigidoPor: String? = null,
+    val corrigidoEm: LocalDateTime? = null,
+    val motivoCorrecao: String? = null
 )

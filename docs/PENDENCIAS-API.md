@@ -209,6 +209,14 @@ Regra de deploy: o Dockerfile faz COPY build/libs/*.jar. Depois de mudar o códi
 - manutencoes tem veiculo_id, status (varchar, default 'aberta') e concluida_em: o trigger novo da 6B usa status <> 'concluida'.
 - ACHADO (não mexi): manutencoes.custo_mao_obra aceita NULL no banco, mas a entidade Manutencao trata como obrigatório (BigDecimal). Uma linha com NULL quebraria a lista de manutenções. Sugestão: SET NOT NULL depois de conferir (SELECT COUNT(*) FROM manutencoes WHERE custo_mao_obra IS NULL) ou tornar o campo opcional no código.
 
+22. Coordenadas com 2 casas (achado de campo, 20/10)
+- FEITO (20/10): rastreamento_gps e ocorrencias latitude/longitude eram numeric(38,2) (~1,1 km); o Yago rodou ALTER ... TYPE numeric(10,7) (bloco "Coordenadas" em docs/migracoes.sql). Entidades com precision = 10, scale = 7. Pontos antigos continuam com 2 casas.
+- PROPOSTA (aguardando OK): abastecimentos.litros com 3 casas (a bomba e o cupom mostram litros com 3 casas). Conferir antes as outras colunas numeric com a consulta de diagnóstico do mesmo bloco.
+
+23. Correção de medidor pelo gestor (03/11)
+- FEITO (03/11, falta SQL + deploy): PUT /diarios/{id}/medidores (só gestor, também com a matriz desligada). Originais intactos (hash e /verificar inalterados); colunas *_corrigido = valor efetivo em todas as respostas; medidor_percorrido recalculado; vizinho encadeado ajustado (propagar, padrão true) ou explicado em "avisos"; medidor_atual do veículo só se for o fechamento mais recente; log CORRIGIR_MEDIDOR por diário. SQL no bloco "03/11/2026 - Correção de medidor" de docs/migracoes.sql: rodar ANTES do deploy (o código novo lê as colunas).
+- Front: tela/modal de correção e marca "corrigido" com o original. App: pode mostrar o efetivo (já vem em medidorInicial/medidorFinal).
+
 ## Outras pendências do projeto (fora da API)
 - Front: Partes 6, 7 e 8 do plano; escolher a paleta (A Petróleo, B Musgo ou C Grafite); ligar validarDigitosCpf antes de usar de verdade.
 - Front (pedido 18/10): consertar badges com texto vazando (StatusBadge compartilhado) e modal de detalhes do diário ao clicar na linha (prompt entregue). Depois da API do item 18: status de ocorrência na interface.

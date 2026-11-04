@@ -51,6 +51,7 @@ class SwaggerTest {
     @MockitoBean lateinit var rastreamentoService: RastreamentoService
     @MockitoBean lateinit var turnoService: TurnoService
     @MockitoBean lateinit var diarioBordoService: DiarioBordoService
+    @MockitoBean lateinit var correcaoMedidorService: CorrecaoMedidorService
     @MockitoBean lateinit var assinaturaService: AssinaturaService
     @MockitoBean lateinit var logService: LogService
     @MockitoBean lateinit var diarioDoEvento: DiarioDoEvento
@@ -73,6 +74,7 @@ class SwaggerTest {
             .andExpect(jsonPath("$.components.schemas.Erro.properties.codigo").exists())
             .andExpect(jsonPath("$.paths['/rastreamento/lote'].post").exists())
             .andExpect(jsonPath("$.paths['/diarios/{id}/fechar'].post").exists())
+            .andExpect(jsonPath("$.paths['/diarios/{id}/medidores'].put.summary").value("Corrigir medidor inicial e/ou final (gestor)"))
             .andExpect(jsonPath("$.paths['/auth/login'].post.security").isEmpty)
             .andExpect(jsonPath("$.paths['/abastecimentos'].post.responses.default").exists())
             .andExpect(content().string(containsString("Diários de bordo")))

@@ -621,3 +621,89 @@ ALTER TABLE usuarios ALTER COLUMN foto_perfil TYPE text;
 -- WHERE table_name = 'usuarios' AND column_name = 'foto_perfil';
 -- ROLLBACK (só se nenhuma foto passar de 255 caracteres, o que não vai acontecer depois do uso):
 -- ALTER TABLE usuarios ALTER COLUMN foto_perfil TYPE varchar(255);
+
+-- =====================================================================
+-- Coordenadas (20/10, achado de campo; o Yago rodou SEM deploy).
+-- rastreamento_gps.latitude/longitude e ocorrencias.latitude/longitude estavam numeric(38,2)
+-- (padrão do Hibernate para BigDecimal sem precision/scale): toda coordenada era arredondada
+-- para 2 casas (~1,1 km). numeric(10,7) = até 999,9999999 com 7 casas (~1 cm); cabe -90..90 e -180..180.
+-- Compatível com o código anterior (a API manda Double; o PostgreSQL arredonda para 7 casas).
+-- Os pontos já gravados continuam com 2 casas: a precisão perdida não volta.
+-- Reescreve as tabelas (trava de escrita durante o ALTER; as tabelas são pequenas).
+-- Pode rodar de novo sem efeito. Entidades com precision = 10, scale = 7 (documentação; ddl-auto none).
+-- =====================================================================
+ALTER TABLE rastreamento_gps ALTER COLUMN latitude  TYPE numeric(10,7);
+ALTER TABLE rastreamento_gps ALTER COLUMN longitude TYPE numeric(10,7);
+ALTER TABLE ocorrencias      ALTER COLUMN latitude  TYPE numeric(10,7);
+ALTER TABLE ocorrencias      ALTER COLUMN longitude TYPE numeric(10,7);
+
+-- Conferência (só leitura): as 4 linhas devem mostrar numeric, 10, 7.
+-- SELECT table_name, column_name, data_type, numeric_precision, numeric_scale
+-- FROM information_schema.columns
+-- WHERE table_name IN ('rastreamento_gps', 'ocorrencias') AND column_name IN ('latitude', 'longitude');
+-- ROLLBACK (volta ao tipo antigo e ARREDONDA de novo as coordenadas para 2 casas, perdendo precisão):
+-- ALTER TABLE rastreamento_gps ALTER COLUMN latitude  TYPE numeric(38,2);
+-- ALTER TABLE rastreamento_gps ALTER COLUMN longitude TYPE numeric(38,2);
+-- ALTER TABLE ocorrencias      ALTER COLUMN latitude  TYPE numeric(38,2);
+-- ALTER TABLE ocorrencias      ALTER COLUMN longitude TYPE numeric(38,2);
+
+-- Diagnóstico das outras colunas numeric (só leitura; ver o relatório de 20/10):
+-- SELECT table_name, column_name, numeric_precision, numeric_scale
+-- FROM information_schema.columns
+-- WHERE table_schema = 'public' AND data_type = 'numeric'
+-- ORDER BY table_name, column_name;
+
+-- =====================================================================
+-- 03/11/2026 - Correção de medidor pelo gestor (PUT /diarios/{id}/medidores)
+-- RODAR ANTES DO DEPLOY: o código novo lê estas colunas em todas as consultas de diário
+-- (com o código novo e sem as colunas, as telas de diário dão erro).
+-- Aditiva: só acrescenta colunas que aceitam NULL; o código anterior continua funcionando.
+-- Pode rodar de novo sem efeito (IF NOT EXISTS).
+-- Os valores que o motorista digitou e assinou (medidor_inicial, medidor_final) NÃO mudam;
+-- a correção fica nas colunas novas. O hash da assinatura continua com os originais.
+-- As duas colunas de medidor recebem o MESMO tipo de medidor_inicial (lido do próprio banco,
+-- para não depender de adivinhar a precisão). corrigido_em guarda UTC, como as outras datas.
+-- Triggers: fn_fecha_diario só age quando o status passa de 'aberto' para 'fechado';
+-- a correção não muda o status, então o trigger não faz nada (ver conferência 2).
+-- =====================================================================
+DO $$
+DECLARE
+    v_tipo text;
+BEGIN
+    SELECT format_type(a.atttypid, a.atttypmod) INTO v_tipo
+    FROM pg_attribute a
+    WHERE a.attrelid = 'public.diarios_bordo'::regclass
+      AND a.attname = 'medidor_inicial'
+      AND NOT a.attisdropped;
+
+    EXECUTE format('ALTER TABLE public.diarios_bordo ADD COLUMN IF NOT EXISTS medidor_inicial_corrigido %s', v_tipo);
+    EXECUTE format('ALTER TABLE public.diarios_bordo ADD COLUMN IF NOT EXISTS medidor_final_corrigido %s', v_tipo);
+END $$;
+
+ALTER TABLE diarios_bordo ADD COLUMN IF NOT EXISTS corrigido_por   varchar(255);
+ALTER TABLE diarios_bordo ADD COLUMN IF NOT EXISTS corrigido_em    timestamp;
+ALTER TABLE diarios_bordo ADD COLUMN IF NOT EXISTS motivo_correcao text;
+
+-- Conferência 1 (só leitura): as duas colunas *_corrigido devem ter o mesmo tipo,
+-- precisão e escala de medidor_inicial e medidor_final; as 5 colunas novas com is_nullable = YES.
+-- SELECT column_name, data_type, numeric_precision, numeric_scale, character_maximum_length, is_nullable
+-- FROM information_schema.columns
+-- WHERE table_schema = 'public' AND table_name = 'diarios_bordo'
+--   AND (column_name LIKE 'medidor%' OR column_name LIKE 'corrigido%' OR column_name = 'motivo_correcao')
+-- ORDER BY ordinal_position;
+
+-- Conferência 2 (só leitura): triggers da tabela diarios_bordo. Esperado: o de abertura (INSERT)
+-- e o de fechamento (UPDATE, fn_fecha_diario). Se aparecer outro trigger de UPDATE, me mande antes do deploy.
+-- SELECT trigger_name, action_timing, event_manipulation, action_statement
+-- FROM information_schema.triggers
+-- WHERE trigger_schema = 'public' AND event_object_table = 'diarios_bordo'
+-- ORDER BY trigger_name, event_manipulation;
+
+-- ROLLBACK (só se o código da correção NÃO estiver no ar; apaga as correções já feitas):
+-- ALTER TABLE diarios_bordo
+--     DROP COLUMN IF EXISTS motivo_correcao, DROP COLUMN IF EXISTS corrigido_em, DROP COLUMN IF EXISTS corrigido_por,
+--     DROP COLUMN IF EXISTS medidor_final_corrigido, DROP COLUMN IF EXISTS medidor_inicial_corrigido;
+-- Atenção: o rollback NÃO desfaz medidor_percorrido nem veiculos.medidor_atual recalculados pela correção.
+-- Para voltar o percorrido ao original antes do DROP:
+-- UPDATE diarios_bordo SET medidor_percorrido = medidor_final - medidor_inicial
+-- WHERE (medidor_inicial_corrigido IS NOT NULL OR medidor_final_corrigido IS NOT NULL) AND medidor_final IS NOT NULL;

@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -41,6 +42,7 @@ class Parte5SegurancaTest {
     @MockitoBean lateinit var rastreamentoService: RastreamentoService
     @MockitoBean lateinit var turnoService: TurnoService
     @MockitoBean lateinit var diarioBordoService: DiarioBordoService
+    @MockitoBean lateinit var correcaoMedidorService: CorrecaoMedidorService
     @MockitoBean lateinit var assinaturaService: AssinaturaService
     @MockitoBean lateinit var logService: LogService
     @MockitoBean lateinit var diarioDoEvento: DiarioDoEvento
@@ -184,5 +186,67 @@ class Parte5SegurancaTest {
         mockMvc.perform(options("/veiculos").header("Origin", "http://site-estranho.com")
             .header("Access-Control-Request-Method", "GET"))
             .andExpect(status().isForbidden)
+    }
+
+    // ===================== Correção de medidor (gestor) =====================
+
+    private val correcao = """{"medidorFinal":12600,"motivo":"Digitou um zero a mais"}"""
+
+    @Test
+    fun `correcao de medidor e so do gestor`() {
+        val id = java.util.UUID.randomUUID()
+        mockMvc.perform(put("/diarios/$id/medidores").json(correcao)).andExpect(status().isUnauthorized)
+        mockMvc.perform(put("/diarios/$id/medidores").token("tm").json(correcao))
+            .andExpect(status().isForbidden)
+            .andExpect(jsonPath("$.erro").value("Você não tem permissão para acessar este recurso."))
+        mockMvc.perform(put("/diarios/$id/medidores").token("tg").json(correcao)).andExpect(status().isOk)
+        // PUT /diarios/{id} (edição antes de assinar) continua do motorista.
+        mockMvc.perform(put("/diarios/$id").token("tg").json("{}")).andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `correcao de medidor valida o corpo com 400 e erro`() {
+        val id = java.util.UUID.randomUUID()
+        mockMvc.perform(put("/diarios/$id/medidores").token("tg").json("""{"medidorFinal":10}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.erro").value("Campo 'motivo' é obrigatório."))
+        mockMvc.perform(put("/diarios/$id/medidores").token("tg").json("""{"medidorFinal":10,"motivo":"abc"}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.erro").value("Campo 'motivo' deve ter de 5 a 300 caracteres."))
+        mockMvc.perform(put("/diarios/$id/medidores").token("tg").json("""{"medidorInicial":-1,"motivo":"Valor errado"}"""))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.erro").value("Campo 'medidorInicial' não pode ser negativo."))
+    }
+
+    @Test
+    fun `resposta da correcao traz o detalhe no mesmo nivel com ajustados e avisos`() {
+        val id = java.util.UUID.randomUUID()
+        val vizinho = java.util.UUID.randomUUID()
+        val detalhe = com.example.sistemaobras.dto.DiarioDetalheResponse(
+            id = id, veiculoDescricao = "Caminhão", veiculoPlaca = null, motoristaLogin = "ana", motoristaNome = "Ana",
+            medidorInicial = 12500.0, medidorFinal = 12600.0, medidorPercorrido = 100.0, destino = null,
+            motivoUsoId = null, observacaoFechamento = null, status = "assinado", abertoEm = null, fechadoEm = null,
+            assinadoEm = null, corrigido = true, medidorFinalOriginal = 16000.0, corrigidoPor = "Gestor Um",
+            motivoCorrecao = "Digitou um zero a mais"
+        )
+        given(correcaoMedidorService.corrigir(qualquer(), qualquer())).willReturn(
+            com.example.sistemaobras.dto.CorrecaoMedidoresResponse(
+                detalhe,
+                listOf(com.example.sistemaobras.dto.DiarioAjustadoResponse(vizinho, "medidorInicial", 16000.0, 12600.0)),
+                listOf("Diário anterior ainda aberto: não ajustado.")
+            )
+        )
+        mockMvc.perform(put("/diarios/$id/medidores").token("tg").json(correcao))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.id").value(id.toString()))
+            .andExpect(jsonPath("$.medidorFinal").value(12600.0))
+            .andExpect(jsonPath("$.medidorFinalOriginal").value(16000.0))
+            .andExpect(jsonPath("$.corrigido").value(true))
+            .andExpect(jsonPath("$.diario").doesNotExist())
+            .andExpect(jsonPath("$.diariosAjustados[0].id").value(vizinho.toString()))
+            .andExpect(jsonPath("$.diariosAjustados[0].campo").value("medidorInicial"))
+            .andExpect(jsonPath("$.diariosAjustados[0].de").value(16000.0))
+            .andExpect(jsonPath("$.diariosAjustados[0].para").value(12600.0))
+            .andExpect(jsonPath("$.avisos[0]").value("Diário anterior ainda aberto: não ajustado."))
     }
 }

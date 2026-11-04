@@ -15,10 +15,11 @@ data class RastreamentoGps(
     @Column(name = "diario_id", nullable = false)
     val diarioId: UUID? = null,
 
-    @Column(name = "latitude", nullable = false)
+    // numeric(10,7): ~1 cm. Sem precision/scale o Hibernate criaria numeric(38,2) (~1,1 km).
+    @Column(name = "latitude", nullable = false, precision = 10, scale = 7)
     val latitude: BigDecimal = BigDecimal.ZERO,
 
-    @Column(name = "longitude", nullable = false)
+    @Column(name = "longitude", nullable = false, precision = 10, scale = 7)
     val longitude: BigDecimal = BigDecimal.ZERO,
 
     @Column(name = "velocidade")

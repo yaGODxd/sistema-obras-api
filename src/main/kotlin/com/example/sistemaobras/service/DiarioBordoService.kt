@@ -199,7 +199,7 @@ class DiarioBordoService(
     }
 
     private fun respostaPorId(id: java.util.UUID): DiarioResponse =
-        linhaParaDiario(diarioRepository.buscarDetalhe(id.toString()).first())
+        linhaParaDiario(diarioRepository.buscarDetalhe(id.toString()).first(), CORRECAO_NO_DETALHE)
     fun buscarDiarioAberto(login: String): DiarioResponse? {
         return try {
             val rows = diarioRepository.findDiarioAbertoDetalhado(login)
@@ -224,7 +224,7 @@ class DiarioBordoService(
         }
         val r = diarioRepository.buscarDetalhe(id).firstOrNull()
             ?: throw NaoEncontradoException("Diário não encontrado.")
-        val base = linhaParaDiario(r)
+        val base = linhaParaDiario(r, CORRECAO_NO_DETALHE)
         return DiarioDetalheResponse(
             id = base.id,
             veiculoDescricao = base.veiculoDescricao,
@@ -243,12 +243,21 @@ class DiarioBordoService(
             assinadoEm = dataHora(r[16]),
             veiculoId = base.veiculoId,
             tipoMedidor = base.tipoMedidor,
-            motivoUso = r[14]?.toString()
+            motivoUso = r[14]?.toString(),
+            corrigido = base.corrigido,
+            medidorInicialOriginal = base.medidorInicialOriginal,
+            medidorFinalOriginal = base.medidorFinalOriginal,
+            corrigidoPor = base.corrigidoPor,
+            corrigidoEm = base.corrigidoEm,
+            motivoCorrecao = base.motivoCorrecao
         )
     }
 
-    // Linha das consultas de diário (índices 0-12, ver DiarioBordoRepository).
-    private fun linhaParaDiario(row: Array<out Any?>) = DiarioResponse(
+    // Linha das consultas de diário (índices 0-12, ver DiarioBordoRepository). Os medidores já vêm
+    // EFETIVOS da consulta; a correção (COLUNAS_CORRECAO) começa em correcaoEm (13 nas listas, 18 no detalhe).
+    private fun linhaParaDiario(row: Array<out Any?>, correcaoEm: Int = CORRECAO_NA_LISTA): DiarioResponse {
+        val c = ColunasCorrecao(row, correcaoEm)
+        return DiarioResponse(
         id = java.util.UUID.fromString(row[0].toString()),
         veiculoDescricao = row[1]?.toString() ?: "",
         veiculoPlaca = row[2]?.toString(),
@@ -261,8 +270,20 @@ class DiarioBordoService(
         abertoEm = dataHora(row[9]),
         fechadoEm = dataHora(row[10]),
         veiculoId = row[11]?.let { java.util.UUID.fromString(it.toString()) },
-        tipoMedidor = row[12]?.toString()
-    )
+        tipoMedidor = row[12]?.toString(),
+        corrigido = c.corrigido,
+        medidorInicialOriginal = c.medidorInicialOriginal,
+        medidorFinalOriginal = c.medidorFinalOriginal,
+        corrigidoPor = c.corrigidoPor,
+        corrigidoEm = c.corrigidoEm,
+        motivoCorrecao = c.motivoCorrecao
+        )
+    }
+
+    private companion object {
+        const val CORRECAO_NA_LISTA = 13
+        const val CORRECAO_NO_DETALHE = 18
+    }
 
     private fun dataHora(x: Any?): java.time.LocalDateTime? =
         x?.let { java.time.LocalDateTime.parse(it.toString().replace(" ", "T")) }

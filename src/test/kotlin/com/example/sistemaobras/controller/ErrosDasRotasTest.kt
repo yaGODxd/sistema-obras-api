@@ -47,6 +47,7 @@ class ErrosDasRotasTest {
     @MockitoBean lateinit var rastreamentoService: RastreamentoService
     @MockitoBean lateinit var turnoService: TurnoService
     @MockitoBean lateinit var diarioBordoService: DiarioBordoService
+    @MockitoBean lateinit var correcaoMedidorService: CorrecaoMedidorService
     @MockitoBean lateinit var assinaturaService: AssinaturaService
     @MockitoBean lateinit var logService: LogService
     @MockitoBean lateinit var diarioDoEvento: DiarioDoEvento
@@ -495,5 +496,12 @@ class ErrosDasRotasTest {
     fun `sucesso continua com o mesmo status`() {
         json(post("/veiculos"), """{"tipoId":"$uuid","descricao":"Caminhão"}""")
             .andExpect(status().isCreated)
+    }
+
+    // Matriz desligada (padrão): a rota nova de correção de medidor continua exigindo gestor.
+    @Test
+    fun `correcao de medidor exige token mesmo com a matriz desligada`() {
+        json(put("/diarios/$uuid/medidores"), """{"medidorFinal":10,"motivo":"Valor errado"}""")
+            .andExpect(status().isUnauthorized)
     }
 }

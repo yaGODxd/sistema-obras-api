@@ -235,14 +235,18 @@ class AssinaturaService(
         return if (t.length > 60) t.take(60) + "…" else t
     }
 
-    private fun toResponse(r: Array<Any?>) = DiarioDetalheResponse(
+    // Resposta com os medidores EFETIVOS (corrigidos, se houver). O hash (calcularHash) usa r[6] e r[7],
+    // que são os ORIGINAIS: a correção do gestor não mexe na assinatura.
+    private fun toResponse(r: Array<Any?>): DiarioDetalheResponse {
+        val c = ColunasCorrecao(r, 17)
+        return DiarioDetalheResponse(
         id = UUID.fromString(r[0].toString()),
         veiculoDescricao = r[1]?.toString() ?: "",
         veiculoPlaca = r[2]?.toString(),
         motoristaLogin = r[3]?.toString(),
         motoristaNome = r[4]?.toString() ?: "",
-        medidorInicial = r[6].toString().toDouble(),
-        medidorFinal = r[7]?.toString()?.toDoubleOrNull(),
+        medidorInicial = c.inicialEfetivo(r[6]),
+        medidorFinal = c.finalEfetivo(r[7]),
         medidorPercorrido = r[8]?.toString()?.toDoubleOrNull(),
         destino = r[9]?.toString(),
         motivoUsoId = r[10]?.toString(),
@@ -251,6 +255,13 @@ class AssinaturaService(
         abertoEm = dataHora(r[13]),
         fechadoEm = dataHora(r[14]),
         assinadoEm = dataHora(r[15]),
-        veiculoId = r[5]?.let { UUID.fromString(it.toString()) }
-    )
+        veiculoId = r[5]?.let { UUID.fromString(it.toString()) },
+        corrigido = c.corrigido,
+        medidorInicialOriginal = c.medidorInicialOriginal,
+        medidorFinalOriginal = c.medidorFinalOriginal,
+        corrigidoPor = c.corrigidoPor,
+        corrigidoEm = c.corrigidoEm,
+        motivoCorrecao = c.motivoCorrecao
+        )
+    }
 }

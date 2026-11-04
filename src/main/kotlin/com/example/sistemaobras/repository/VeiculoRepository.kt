@@ -182,4 +182,19 @@ interface VeiculoRepository : JpaRepository<Veiculo, UUID> {
         @org.springframework.data.repository.query.Param("placa") placa: String,
         @org.springframework.data.repository.query.Param("ignorarId") ignorarId: String?
     ): Long
+
+    // Correção de medidor: trava o veículo até o fim da transação. [0] descricao, [1] medidor_atual.
+    @Query(value = "SELECT descricao, medidor_atual FROM veiculos WHERE id = CAST(:id AS uuid) FOR UPDATE", nativeQuery = true)
+    fun travarParaCorrecao(@org.springframework.data.repository.query.Param("id") id: String): List<Array<Any?>>
+
+    @Modifying
+    @Query(
+        value = "UPDATE veiculos SET medidor_atual = CAST(:medidor AS numeric), atualizado_em = :agora WHERE id = CAST(:id AS uuid)",
+        nativeQuery = true
+    )
+    fun atualizarMedidorAtual(
+        @org.springframework.data.repository.query.Param("id") id: String,
+        @org.springframework.data.repository.query.Param("medidor") medidor: java.math.BigDecimal,
+        @org.springframework.data.repository.query.Param("agora") agora: java.time.LocalDateTime
+    ): Int
 }

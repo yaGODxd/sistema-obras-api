@@ -12,4 +12,5 @@ object MensagensValidacao {
     const val MINIMO = "deve ser no mínimo {value}"
     // {max} é preenchido pelo validador com o limite da anotação @Size.
     const val TAMANHO = "deve ter no máximo {max} caracteres"
+    const val TAMANHO_ENTRE = "deve ter de {min} a {max} caracteres"
 }
