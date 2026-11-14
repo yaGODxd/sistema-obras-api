@@ -217,6 +217,9 @@ Regra de deploy: o Dockerfile faz COPY build/libs/*.jar. Depois de mudar o códi
 - FEITO (03/11, falta SQL + deploy): PUT /diarios/{id}/medidores (só gestor, também com a matriz desligada). Originais intactos (hash e /verificar inalterados); colunas *_corrigido = valor efetivo em todas as respostas; medidor_percorrido recalculado; vizinho encadeado ajustado (propagar, padrão true) ou explicado em "avisos"; medidor_atual do veículo só se for o fechamento mais recente; log CORRIGIR_MEDIDOR por diário. SQL no bloco "03/11/2026 - Correção de medidor" de docs/migracoes.sql: rodar ANTES do deploy (o código novo lê as colunas).
 - Front: tela/modal de correção e marca "corrigido" com o original. App: pode mostrar o efetivo (já vem em medidorInicial/medidorFinal).
 
+24. GET /tipos-veiculo faltando (achado do front, 14/11)
+- FEITO (14/11, falta deploy): o front (VeiculoService.listarTiposVeiculo) chamava GET /tipos-veiculo, que não existia ("Rota não encontrada" e cadastro de veículo travado sem tipoId). Rota nova em TipoVeiculoController: devolve [{id, nome, medidor}] (id = UUID em texto, medidor = texto do banco), ordenado por nome (pt-BR), reaproveitando VeiculoRepository.listarTipos(). Matriz ligada: só gestor (sem token 401, motorista 403). Matriz desligada: aberta como as outras rotas (entrou na lista do regrasAntigas). Swagger: tag "Tipos de veículo". Sem SQL (tabela tipo_veiculo já existe). A API passa de 86 para 87 rotas; era a única rota do front/app sem controller.
+
 ## Outras pendências do projeto (fora da API)
 - Front: Partes 6, 7 e 8 do plano; escolher a paleta (A Petróleo, B Musgo ou C Grafite); ligar validarDigitosCpf antes de usar de verdade.
 - Front (pedido 18/10): consertar badges com texto vazando (StatusBadge compartilhado) e modal de detalhes do diário ao clicar na linha (prompt entregue). Depois da API do item 18: status de ocorrência na interface.

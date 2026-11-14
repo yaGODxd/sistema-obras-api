@@ -87,7 +87,7 @@ class SecurityConfig {
             "/auth/**", "/usuarios/**", "/turnos/**", "/veiculos/**", "/diarios/**",
             "/rastreamento/**", "/abastecimentos/**", "/ocorrencias/**", "/manutencoes/**",
             "/logs/**", "/secretarias/**", "/mecanicos/**", "/postos/**", "/checklist/**", "/motivos-uso/**",
-            "/fotos/**"
+            "/fotos/**", "/tipos-veiculo"
         ).permitAll()
         auth.anyRequest().authenticated()
     }
@@ -116,6 +116,7 @@ class SecurityConfig {
         auth.requestMatchers(HttpMethod.GET, "/usuarios", "/usuarios/motoristas/online").hasRole(gestor)
         auth.requestMatchers(HttpMethod.GET, "/diarios", "/diarios/resumo-mensal").hasRole(gestor)
         auth.requestMatchers(HttpMethod.GET, "/veiculos/em-uso", "/veiculos/*/motoristas").hasRole(gestor)
+        auth.requestMatchers(HttpMethod.GET, "/tipos-veiculo").hasRole(gestor)
         auth.requestMatchers(HttpMethod.GET, "/abastecimentos", "/abastecimentos/veiculo/*").hasRole(gestor)
         auth.requestMatchers(HttpMethod.GET, "/ocorrencias", "/ocorrencias/veiculo/*").hasRole(gestor)
         auth.requestMatchers(HttpMethod.GET, "/rastreamento/posicoes").hasRole(gestor)

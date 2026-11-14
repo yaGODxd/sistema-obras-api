@@ -5,6 +5,7 @@ import com.example.sistemaobras.exception.ConflitoException
 import com.example.sistemaobras.exception.NaoEncontradoException
 import com.example.sistemaobras.exception.RegraNegocioException
 import com.example.sistemaobras.exception.uuidValido
+import com.example.sistemaobras.dto.TipoVeiculoResponse
 import com.example.sistemaobras.dto.VeiculoEmUsoResponse
 import com.example.sistemaobras.dto.VeiculoRequest
 import com.example.sistemaobras.dto.VeiculoResponse
@@ -25,6 +26,21 @@ class VeiculoService(
         veiculoRepository.listarTipos().associate { row ->
             row[0].toString() to TipoVeiculo(row[1]?.toString() ?: "", row[2]?.toString() ?: "")
         }
+
+    // GET /tipos-veiculo: tipos para o cadastro de veículo, por nome (ordem do português:
+    // acento e maiúscula não bagunçam a ordem). Reaproveita a consulta das listas.
+    fun listarTiposVeiculo(): List<TipoVeiculoResponse> {
+        val ordem = java.text.Collator.getInstance(java.util.Locale("pt", "BR"))
+        return veiculoRepository.listarTipos()
+            .map { row ->
+                TipoVeiculoResponse(
+                    id = row[0].toString(),
+                    nome = row[1]?.toString() ?: "",
+                    medidor = row[2]?.toString() ?: ""
+                )
+            }
+            .sortedWith(compareBy(ordem) { it.nome })
+    }
 
     private fun toResponse(v: com.example.sistemaobras.entity.Veiculo, tipos: Map<String, TipoVeiculo>): VeiculoResponse {
         val tipo = tipos[v.tipoId.toString()]

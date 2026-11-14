@@ -90,6 +90,14 @@ class ErrosDasRotasTest {
     }
 
     @Test
+    fun `tipos de veiculo com a matriz desligada funciona sem token como as outras rotas`() {
+        given(veiculoService.listarTiposVeiculo()).willReturn(emptyList())
+        mockMvc.perform(get("/tipos-veiculo"))
+            .andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().json("[]"))
+    }
+
+    @Test
     fun `rota protegida sem token responde 401 com corpo`() {
         mockMvc.perform(get("/auth/me"))
             .andExpect(status().isUnauthorized)

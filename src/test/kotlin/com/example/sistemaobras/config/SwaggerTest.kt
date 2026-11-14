@@ -75,6 +75,7 @@ class SwaggerTest {
             .andExpect(jsonPath("$.paths['/rastreamento/lote'].post").exists())
             .andExpect(jsonPath("$.paths['/diarios/{id}/fechar'].post").exists())
             .andExpect(jsonPath("$.paths['/diarios/{id}/medidores'].put.summary").value("Corrigir medidor inicial e/ou final (gestor)"))
+            .andExpect(jsonPath("$.paths['/tipos-veiculo'].get.summary").value("Listar tipos de veículo (gestor)"))
             .andExpect(jsonPath("$.paths['/auth/login'].post.security").isEmpty)
             .andExpect(jsonPath("$.paths['/abastecimentos'].post.responses.default").exists())
             .andExpect(content().string(containsString("Diários de bordo")))
