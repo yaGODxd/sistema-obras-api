@@ -95,12 +95,15 @@ interface AbastecimentoRepository : JpaRepository<Abastecimento, UUID> {
             v.placa as veiculo_placa,
             u.login as motorista_login,
             u.nome_completo as motorista_nome,
-            va.descricao as veiculo_abastecido_descricao
+            va.descricao as veiculo_abastecido_descricao,
+            CASE WHEN a.veiculo_abastecido_id IS NOT NULL THEN rp.login END as motorista_comboio_login,
+            CASE WHEN a.veiculo_abastecido_id IS NOT NULL THEN rp.nome_completo END as motorista_comboio_nome
         FROM abastecimentos a
         INNER JOIN diarios_bordo d ON d.id = a.diario_id
         INNER JOIN veiculos v ON v.id = d.veiculo_id
         INNER JOIN usuarios u ON u.id = d.usuario_id
         LEFT JOIN veiculos va ON va.id = a.veiculo_abastecido_id
+        LEFT JOIN usuarios rp ON rp.id = a.registrado_por
         ORDER BY a.registrado_em DESC
     """,
         nativeQuery = true
@@ -119,12 +122,15 @@ interface AbastecimentoRepository : JpaRepository<Abastecimento, UUID> {
             v.placa as veiculo_placa,
             u.login as motorista_login,
             u.nome_completo as motorista_nome,
-            va.descricao as veiculo_abastecido_descricao
+            va.descricao as veiculo_abastecido_descricao,
+            CASE WHEN a.veiculo_abastecido_id IS NOT NULL THEN rp.login END as motorista_comboio_login,
+            CASE WHEN a.veiculo_abastecido_id IS NOT NULL THEN rp.nome_completo END as motorista_comboio_nome
         FROM abastecimentos a
         INNER JOIN diarios_bordo d ON d.id = a.diario_id
         INNER JOIN veiculos v ON v.id = d.veiculo_id
         INNER JOIN usuarios u ON u.id = d.usuario_id
         LEFT JOIN veiculos va ON va.id = a.veiculo_abastecido_id
+        LEFT JOIN usuarios rp ON rp.id = a.registrado_por
         WHERE v.id = CAST(:veiculoId AS uuid)
            OR a.veiculo_abastecido_id = CAST(:veiculoId AS uuid)
         ORDER BY a.registrado_em DESC
@@ -147,12 +153,15 @@ interface AbastecimentoRepository : JpaRepository<Abastecimento, UUID> {
             v.placa as veiculo_placa,
             u.login as motorista_login,
             u.nome_completo as motorista_nome,
-            va.descricao as veiculo_abastecido_descricao
+            va.descricao as veiculo_abastecido_descricao,
+            CASE WHEN a.veiculo_abastecido_id IS NOT NULL THEN rp.login END as motorista_comboio_login,
+            CASE WHEN a.veiculo_abastecido_id IS NOT NULL THEN rp.nome_completo END as motorista_comboio_nome
         FROM abastecimentos a
         INNER JOIN diarios_bordo d ON d.id = a.diario_id
         INNER JOIN veiculos v ON v.id = d.veiculo_id
         INNER JOIN usuarios u ON u.id = d.usuario_id
         LEFT JOIN veiculos va ON va.id = a.veiculo_abastecido_id
+        LEFT JOIN usuarios rp ON rp.id = a.registrado_por
         WHERE u.login = :login
         ORDER BY a.registrado_em DESC
     """,

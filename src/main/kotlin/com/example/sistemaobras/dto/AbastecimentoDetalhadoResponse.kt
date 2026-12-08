@@ -17,5 +17,7 @@ data class AbastecimentoDetalhadoResponse(
     val motoristaNome: String,
     val motoristaFoto: String? = null,
     val veiculoAbastecidoId: String? = null,
-    val veiculoAbastecidoDescricao: String? = null
+    val veiculoAbastecidoDescricao: String? = null,
+    val motoristaComboioLogin: String? = null,
+    val motoristaComboioNome: String? = null
 )

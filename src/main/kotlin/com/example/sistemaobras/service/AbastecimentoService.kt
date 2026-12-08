@@ -160,7 +160,9 @@ class AbastecimentoService(
             motoristaLogin = motoristaLogin,
             motoristaNome = row[13].toString(),
             motoristaFoto = foto,
-            veiculoAbastecidoDescricao = row[14]?.toString()
+            veiculoAbastecidoDescricao = row[14]?.toString(),
+            motoristaComboioLogin = row.getOrNull(15)?.toString(),
+            motoristaComboioNome = row.getOrNull(16)?.toString()
         )
     }
 
